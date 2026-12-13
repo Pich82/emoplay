@@ -8,6 +8,7 @@
     "build": "vite build --configLoader runner",
     "test:challenge-scoring": "node scripts/verify-challenge-scoring.mjs",
     "test:love-finale": "node scripts/verify-love-finale.mjs",
+    "test:islands": "node scripts/verify-islands.mjs",
     "test:progress-transfer": "node scripts/verify-progress-transfer.mjs",
     "preview": "vite preview --configLoader runner"
   },

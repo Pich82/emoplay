@@ -101,12 +101,6 @@ function StudentHomeScreen({
             </div>
           </div>
         </div>
-
-        <button className="diary-button" type="button" onClick={() => onOpenSection('diary')}>
-          <span>{'\u{1F4D8}'}</span>
-          <strong>Diario Emo</strong>
-          <small>¿Cómo te sientes hoy?</small>
-        </button>
       </section>
 
       <section className="main-game-section">

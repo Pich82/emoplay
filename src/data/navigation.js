@@ -37,12 +37,6 @@ export const homeNavigationItems = [
 ];
 
 export const futureSections = {
-  diary: {
-    title: 'Diario Emo',
-    eyebrow: 'Registro emocional',
-    description:
-      'Aquí el alumnado puede registrar cómo se siente cada día, marcar intensidad y guardar una nota breve.',
-  },
   achievements: {
     title: 'Mis logros',
     eyebrow: 'Insignias',
@@ -58,8 +52,7 @@ export const futureSections = {
   class: {
     title: 'Panel docente',
     eyebrow: 'Vista local',
-    description:
-      'Vista local para consultar progreso, informes de retos y entradas del Diario Emo.',
+    description: 'Vista local para consultar progreso e informes de retos.',
   },
   profile: {
     title: 'Mi perfil',

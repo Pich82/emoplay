@@ -1,6 +1,5 @@
 import { defaultAvatarConfig, normalizeAvatarConfig } from './avatar.js';
 import { migrateScoredChallengeIds } from './challengeScoring.js';
-import { diaryStorageKey, normalizeDiaryEntries } from './diary.js';
 import { islandUnlockOrder } from './islandProgression.js';
 import {
   loveFinaleAchievementId,
@@ -15,9 +14,38 @@ const supportedProgressTransferVersions = new Set([1, progressTransferVersion]);
 export const progressStorageKeys = {
   player: 'emoplay:player',
   avatarConfig: 'emoplay_avatarDiceBearConfig',
-  diaryEntries: diaryStorageKey,
   lastImportBackup: 'emoplay:progressImportBackup:last',
 };
+
+// Used only to discard the retired field in old v1/v2 backups.
+function omitRetiredEntries(key, value) {
+  return key === 'diaryEntries' ? undefined : value;
+}
+
+// Run before mounting React. Never rewrite a valid backup through the player
+// normalizer here: that could change scores, reports or unknown legacy fields.
+export function purgeRetiredEntries() {
+  const key = progressStorageKeys.lastImportBackup;
+  try {
+    const storage = window.localStorage;
+    storage.removeItem('emoplay:diaryEntries');
+    const raw = storage.getItem(key);
+    if (!raw || !raw.includes('"diaryEntries"')) return true;
+
+    try {
+      const cleaned = JSON.parse(raw, omitRetiredEntries);
+      storage.setItem(key, JSON.stringify(cleaned));
+    } catch (error) {
+      // Only a damaged recovery copy containing the retired field is discarded.
+      if (!(error instanceof SyntaxError)) throw error;
+      storage.removeItem(key);
+    }
+    return true;
+  } catch {
+    // Storage can be blocked. Never print the content. Retry at the next start.
+    return false;
+  }
+}
 
 const backupEnvelope = {
   app: 'emoplay',
@@ -250,7 +278,6 @@ export function buildProgressBackup(player, avatarConfig) {
   const legacyProgress = readLegacyProgress();
   const normalizedPlayer = normalizeImportedPlayer(player, challengeReports, legacyProgress);
   const normalizedAvatarConfig = normalizeAvatarConfig(avatarConfig || defaultAvatarConfig);
-  const diaryEntries = normalizeDiaryEntries(readStorageValue(diaryStorageKey, []));
 
   return {
     ...backupEnvelope,
@@ -259,7 +286,6 @@ export function buildProgressBackup(player, avatarConfig) {
     data: {
       player: normalizedPlayer,
       avatarConfig: normalizedAvatarConfig,
-      diaryEntries,
       challengeReports,
       legacy: legacyProgress,
     },
@@ -282,7 +308,6 @@ export function getProgressBackupSummary(backup) {
     completedMiniGames: Array.isArray(player.completedMiniGameIds)
       ? player.completedMiniGameIds.length
       : 0,
-    diaryEntries: Array.isArray(data.diaryEntries) ? data.diaryEntries.length : 0,
     challengeReports: Array.isArray(data.challengeReports) ? data.challengeReports.length : 0,
     loveFinaleCompleted: Boolean(player.loveFinale?.completed),
     includesPrivateLoveMessage: Boolean(player.loveFinale?.futureMessage),
@@ -302,7 +327,7 @@ export function parseProgressBackupText(rawText) {
   let parsed;
 
   try {
-    parsed = JSON.parse(rawText);
+    parsed = JSON.parse(rawText, omitRetiredEntries);
   } catch {
     return { ok: false, error: 'El archivo no es un JSON valido.' };
   }
@@ -334,7 +359,6 @@ export function parseProgressBackupText(rawText) {
     data: {
       player: normalizeImportedPlayer(parsed.data.player, challengeReports, legacyProgress),
       avatarConfig: normalizeAvatarConfig(parsed.data.avatarConfig || defaultAvatarConfig),
-      diaryEntries: normalizeDiaryEntries(parsed.data.diaryEntries),
       challengeReports,
       legacy: legacyProgress,
     },
@@ -378,7 +402,10 @@ export function saveLocalProgressBackup(backup) {
     localBackupCreatedAt: new Date().toISOString(),
   };
 
-  safeSetStorage(progressStorageKeys.lastImportBackup, localBackup);
+  window.localStorage.setItem(
+    progressStorageKeys.lastImportBackup,
+    JSON.stringify(localBackup, omitRetiredEntries),
+  );
 
   return progressStorageKeys.lastImportBackup;
 }
@@ -421,22 +448,20 @@ function replaceChallengeReports(challengeReports) {
 }
 
 export function writeProgressBackupToStorage(backup) {
+  purgeRetiredEntries();
   const data = backup?.data || {};
   const challengeReports = normalizeChallengeReports(data.challengeReports);
   const player = normalizeImportedPlayer(data.player, challengeReports, data.legacy);
   const avatarConfig = normalizeAvatarConfig(data.avatarConfig || defaultAvatarConfig);
-  const diaryEntries = normalizeDiaryEntries(data.diaryEntries);
 
   safeSetStorage(progressStorageKeys.player, player);
   safeSetStorage(progressStorageKeys.avatarConfig, avatarConfig);
-  safeSetStorage(progressStorageKeys.diaryEntries, diaryEntries);
   syncLegacyProgress(player);
   replaceChallengeReports(challengeReports);
 
   return {
     player,
     avatarConfig,
-    diaryEntries,
     challengeReports,
   };
 }

@@ -12,6 +12,7 @@ import {
   parseProgressBackupText,
   progressStorageKeys,
   progressTransferVersion,
+  purgeRetiredEntries,
   saveLocalProgressBackup,
   writeProgressBackupToStorage,
 } from '../src/data/progressTransfer.js';
@@ -72,18 +73,9 @@ const player = {
   },
 };
 
-window.localStorage.setItem(
-  progressStorageKeys.diaryEntries,
-  JSON.stringify([
-    {
-      id: 'diary_test',
-      moodId: 'calma',
-      intensity: 3,
-      note: 'Una nota de prueba.',
-      createdAt: '2026-07-28T10:00:00.000Z',
-    },
-  ]),
-);
+const retiredKey = 'emoplay:diaryEntries';
+const retiredEntries = [{ note: 'test-omitted-value' }];
+window.localStorage.setItem(retiredKey, JSON.stringify(retiredEntries));
 window.localStorage.setItem('informe_calma_123', JSON.stringify({ id: 'informe_calma_123', emotionId: 'calma' }));
 
 const backup = buildProgressBackup(player, defaultAvatarConfig);
@@ -93,13 +85,14 @@ assert.equal(backup.version, 2);
 assert.equal(progressTransferVersion, 2);
 assert.equal(backup.data.player.points, 225);
 assert.equal(backup.data.player.scoredChallengeIds.length > 0, true);
-assert.equal(backup.data.diaryEntries.length, 1);
+assert.equal('diaryEntries' in backup.data, false);
+assert.equal(JSON.stringify(backup).includes('test-omitted-value'), false);
 assert.equal(backup.data.challengeReports.length, 1);
 
 const parsed = parseProgressBackupText(JSON.stringify(backup));
 assert.equal(parsed.ok, true);
 assert.equal(parsed.summary.studentName, 'Oscar');
-assert.equal(parsed.summary.diaryEntries, 1);
+assert.equal('diaryEntries' in parsed.summary, false);
 assert.equal(parsed.summary.loveFinaleCompleted, true);
 assert.equal(parsed.summary.includesPrivateLoveMessage, true);
 assert.equal(parsed.backup.data.player.loveFinale.futureMessage, player.loveFinale.futureMessage);
@@ -139,7 +132,7 @@ const restored = writeProgressBackupToStorage(parsed.backup);
 assert.equal(window.localStorage.getItem(progressStorageKeys.lastImportBackup) !== null, true);
 assert.equal(JSON.parse(window.localStorage.getItem(progressStorageKeys.player)).studentName, 'Oscar');
 assert.equal(JSON.parse(window.localStorage.getItem(progressStorageKeys.avatarConfig)).seed, defaultAvatarConfig.seed);
-assert.equal(JSON.parse(window.localStorage.getItem(progressStorageKeys.diaryEntries)).length, 1);
+assert.equal(window.localStorage.getItem(retiredKey), null);
 assert.equal(window.localStorage.getItem('cuento_calma_completado'), 'true');
 assert.equal(window.localStorage.getItem('cuento_empatia_completado'), null);
 assert.equal(window.localStorage.getItem('reto_empatia_completado'), null);
@@ -168,4 +161,44 @@ assert.deepEqual(parsedCorruptFinale.backup.data.player.loveFinale.scenarioChoic
 assert.deepEqual(parsedCorruptFinale.backup.data.player.loveFinale.selectedToolIds, []);
 assert.equal(parsedCorruptFinale.backup.data.player.loveFinale.futureMessage.length, 280);
 
+// The previous installation can contain a live key AND a pre-import snapshot.
+const oldBackup = structuredClone(backup);
+oldBackup.data.diaryEntries = retiredEntries;
+const storage = window.localStorage;
+const recoveryKey = progressStorageKeys.lastImportBackup;
+const activeBefore = storage.getItem(progressStorageKeys.player);
+storage.setItem(retiredKey, JSON.stringify(retiredEntries));
+storage.setItem(recoveryKey, JSON.stringify(oldBackup));
+storage.setItem('other-app', 'untouched');
+for (let run = 0; run < 2; run += 1) {
+  assert.equal(purgeRetiredEntries(), true);
+  assert.equal(storage.getItem(retiredKey), null);
+  assert.deepEqual(JSON.parse(storage.getItem(recoveryKey)), backup);
+  assert.equal(storage.getItem(progressStorageKeys.player), activeBefore);
+  assert.equal(storage.getItem('other-app'), 'untouched');
+}
+
+for (const source of [versionOneBackup, backup]) {
+  const withEntries = structuredClone(source);
+  withEntries.data.diaryEntries = retiredEntries;
+  const expected = parseProgressBackupText(JSON.stringify(source));
+  const result = parseProgressBackupText(JSON.stringify(withEntries));
+  assert.deepEqual(result, expected);
+  saveLocalProgressBackup(withEntries);
+  assert.equal(storage.getItem(recoveryKey).includes('diaryEntries'), false);
+  storage.setItem(retiredKey, 'invalid');
+  const imported = writeProgressBackupToStorage(result.backup);
+  assert.equal(storage.getItem(retiredKey), null);
+  assert.deepEqual(imported.player, expected.backup.data.player);
+  assert.deepEqual(imported.avatarConfig, expected.backup.data.avatarConfig);
+  assert.deepEqual(imported.challengeReports, expected.backup.data.challengeReports);
+  assert.equal(JSON.stringify(imported).includes('test-omitted-value'), false);
+}
+
+storage.setItem(recoveryKey, '{"data":{"diaryEntries":[');
+assert.equal(purgeRetiredEntries(), true);
+assert.equal(storage.getItem(recoveryKey), null);
+assert.equal(storage.getItem(progressStorageKeys.player), activeBefore);
+global.window = { get localStorage() { throw new Error('unavailable'); } };
+assert.equal(purgeRetiredEntries(), false);
 console.log('progress transfer checks passed');

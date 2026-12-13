@@ -1,5 +1,12 @@
 # Hoja de ruta de profesionalizacion de Emoplay
 
+> **Actualización del 13/12/2026.** La secuencia actual de 14 fases comienza con la auditoría
+> verificada sobre db89373, la [retirada del Diario Emo](FASE_2_RETIRADA_DIARIO.md) implementada
+> en esta rama y la limpieza técnica pendiente. El plan de 20 fases que sigue queda como histórico.
+> La integración y el despliegue de la retirada son decisiones independientes.
+> El siguiente cambio propuesto es minimizar el texto libre del Faro y de los informes antes del piloto.
+
+
 ## Principios de trabajo
 
 - Mantener React y Vite mientras no aparezca una limitacion demostrable.

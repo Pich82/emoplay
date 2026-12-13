@@ -255,10 +255,6 @@ function ProfileScreen({
                 <dd>{pendingSummary.completedChallenges}</dd>
               </div>
               <div>
-                <dt>Diario</dt>
-                <dd>{pendingSummary.diaryEntries}</dd>
-              </div>
-              <div>
                 <dt>Faro final</dt>
                 <dd>{pendingSummary.loveFinaleCompleted ? 'Completado' : 'Pendiente'}</dd>
               </div>

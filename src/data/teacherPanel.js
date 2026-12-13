@@ -1,4 +1,3 @@
-import { diaryStorageKey, normalizeDiaryEntries } from './diary.js';
 import { getEmotionById } from './emotions.js';
 
 const reportStoragePrefix = 'informe_';
@@ -59,10 +58,6 @@ export function readLocalChallengeReports() {
   }
 }
 
-export function readLocalDiaryEntries() {
-  return normalizeDiaryEntries(readJsonStorage(diaryStorageKey, []));
-}
-
 export function getReportSummary(reports) {
   if (reports.length === 0) {
     return {
@@ -79,23 +74,5 @@ export function getReportSummary(reports) {
     averagePercentage: Math.round(totalPercentage / reports.length),
     totalPoints,
     latestEmotion: reports[0].emotionName,
-  };
-}
-
-export function getDiarySummary(entries) {
-  if (entries.length === 0) {
-    return {
-      averageIntensity: '0/5',
-      latestMoodId: '',
-      highIntensityCount: 0,
-    };
-  }
-
-  const totalIntensity = entries.reduce((sum, entry) => sum + entry.intensity, 0);
-
-  return {
-    averageIntensity: `${(totalIntensity / entries.length).toFixed(1)}/5`,
-    latestMoodId: entries[0].moodId,
-    highIntensityCount: entries.filter((entry) => entry.intensity >= 4).length,
   };
 }

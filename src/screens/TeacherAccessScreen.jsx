@@ -27,7 +27,7 @@ function TeacherAccessScreen({ onAccessGranted, onGoHome }) {
         <p className="eyebrow">Acceso docente</p>
         <h1>Panel protegido</h1>
         <p>
-          Esta zona muestra informes, progreso y entradas del Diario Emo. Para evitar que el
+          Esta zona muestra el progreso y los informes de retos. Para evitar que el
           alumnado entre por accidente, pide el código docente local.
         </p>
 

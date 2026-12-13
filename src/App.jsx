@@ -17,7 +17,6 @@ import AvatarScreen from './screens/AvatarScreen.jsx';
 import CalmBreathingGameScreen from './screens/CalmBreathingGameScreen.jsx';
 import ChallengeRunnerScreen from './screens/ChallengeRunnerScreen.jsx';
 import ChallengesHubScreen from './screens/ChallengesHubScreen.jsx';
-import DiaryScreen from './screens/DiaryScreen.jsx';
 import EmpathyBridgeGameScreen from './screens/EmpathyBridgeGameScreen.jsx';
 import FutureSectionScreen from './screens/FutureSectionScreen.jsx';
 import IslandDetailScreen from './screens/IslandDetailScreen.jsx';
@@ -48,7 +47,6 @@ const screens = {
   calmGame: 'calmGame',
   story: 'story',
   challenge: 'challenge',
-  diary: 'diary',
   achievements: 'achievements',
   rewards: 'rewards',
   class: 'class',
@@ -461,10 +459,6 @@ function App() {
       );
     }
 
-    if (currentScreen === screens.diary) {
-      return <DiaryScreen player={player} onGoMap={() => setCurrentScreen(screens.map)} />;
-    }
-
     if (currentScreen === screens.challengesHub) {
       return (
         <ChallengesHubScreen
@@ -492,7 +486,6 @@ function App() {
           player={player}
           avatarConfig={avatarConfig}
           onGoMap={() => setCurrentScreen(screens.map)}
-          onOpenDiary={() => setCurrentScreen(screens.diary)}
           onLockPanel={closeTeacherPanel}
         />
       );
